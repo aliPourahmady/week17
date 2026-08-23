@@ -1,6 +1,6 @@
 import React from "react";
 
-import styles from "./SearchBox.module.css"
+import styles from "./SearchBox.module.css";
 import { FaSearch } from "react-icons/fa";
 
 function SearchBox({ search, setSearch, searchHandler }) {
@@ -10,9 +10,11 @@ function SearchBox({ search, setSearch, searchHandler }) {
         type="text"
         placeholder="Search Contact"
         value={search}
-        onChange={(e) => setSearch(e.target.value.toLowerCase().trim())}
+        onChange={(e) => setSearch(e.target.value)}
       />
-      <button onClick={searchHandler}><FaSearch /></button>
+      <button onClick={searchHandler}>
+        <FaSearch />
+      </button>
     </div>
   );
 }
