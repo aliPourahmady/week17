@@ -6,19 +6,25 @@ import styles from "./Contacts.module.css";
 import ContactsList from "./ContactsList";
 
 import { IoMdInformationCircleOutline } from "react-icons/io";
+import { useContacts } from "../context/ContactContext";
 
 function Contacts() {
-  const [contacts, setContacts] = useState(() => {
-    const stored = localStorage.getItem("contacts");
-    return stored ? JSON.parse(stored) : [];
-  });
+  const {
+    contacts,
+    loading,
+    error,
+    addContact,
+    updateContact,
+    deleteContact,
+    deleteSelectedContacts,
+    fetchContacts,
+  } = useContacts();
   const [alert, setAlert] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editId, setEditId] = useState(null);
   const [selected, setSelected] = useState([]);
-  const [error, setError] = useState({});
+  const [formErrors, setFormErrors] = useState({});
   const [contact, setContact] = useState({
-    id: "",
     name: "",
     lastName: "",
     email: "",
@@ -26,8 +32,8 @@ function Contacts() {
   });
 
   useEffect(() => {
-    localStorage.setItem("contacts", JSON.stringify(contacts));
-  }, [contacts]);
+    fetchContacts();
+  }, []);
 
   const validateData = (contactData) => {
     const newErrors = {};
@@ -66,6 +72,7 @@ function Contacts() {
     setAlert(message);
     setTimeout(() => setAlert(""), 2000);
   };
+
   const editHandler = (contactData) => {
     setContact({
       id: contactData.id,
@@ -78,32 +85,38 @@ function Contacts() {
     setEditId(contactData.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
   const changeHandler = (e) => {
     const name = e.target.name;
     const value = e.target.value;
     setContact((contact) => ({ ...contact, [name]: value }));
-    setError((c) => ({ ...c, [name]: undefined }));
+    setFormErrors((prev) => ({ ...prev, [name]: undefined }));
   };
-  const addHandler = () => {
-    const validationError = validateData(contact);
-    if (Object.keys(validationError).length > 0) {
-      console.log(validationError);
-      setError(validationError);
+
+  const addHandler = async () => {
+    const errors = validateData(contact);
+    if (Object.keys(errors).length > 0) {
+      console.log(errors);
+      setFormErrors(errors);
       alertTimeOut("Please fill in all required fields correctly.");
       return;
     }
 
     if (isEditing) {
-      const updateContacts = contacts.map((c) =>
-        c.id === editId ? { ...contact, id: editId } : c,
-      );
-
-      setContacts(updateContacts);
+      await updateContact(editId, {
+        name: contact.name,
+        lastName: contact.lastName,
+        email: contact.email,
+        phone: contact.phone,
+      });
       alertTimeOut("Contact updated successfully.");
     } else {
-      const newContact = { ...contact, id: uuidv4() };
-      const updateContacts = [...contacts, newContact];
-      setContacts(updateContacts);
+      await addContact({
+        name: contact.name,
+        lastName: contact.lastName,
+        email: contact.email,
+        phone: contact.phone,
+      });
       alertTimeOut("Contact added successfully.");
     }
     setContact({
@@ -114,8 +127,9 @@ function Contacts() {
     });
     setIsEditing(false);
     setEditId(null);
-    setError({});
+    setFormErrors({});
   };
+
   const cancelEditing = () => {
     setContact({
       name: "",
@@ -128,28 +142,31 @@ function Contacts() {
 
     alertTimeOut("Edit cancelled.");
   };
-  const deleteHandler = (id) => {
-    const newContacts = contacts.filter((contact) => contact.id !== id);
-    setContacts(newContacts);
-    alertTimeOut("Contact deleted successfully.");
-  };
-  const selecteHandler = (id) => {
-    setSelected((c) =>
-      c.includes(id) ? c.filter((selected) => selected !== id) : [...c, id],
-    );
-  };
-  const deleteSelectedHandler = () => {
-    const remainingContact = contacts.filter((c) => !selected.includes(c.id));
-    setContacts(remainingContact);
-    setSelected([]);
+
+  const deleteHandler = async (id) => {
+    await deleteContact(id);
+    alertTimeOut("contact deleted successfully");
   };
 
+  const selectHandler = (id) => {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+  if (loading) return <div className={styles.loading}></div>;
+  if (error) return <div className={styles.apierror}>Error: {error}</div>;
+
+  const deleteSelectedHandler = async () => {
+    if (selected.length === 0) return;
+    await deleteSelectedContacts(selected);
+    setSelected([]);
+    alertTimeOut("Selected contacts deleted.");
+  };
   return (
     <div className={styles.container}>
       <div className={styles.form}>
         {inputs.map((input, index) => (
           <div className={styles.inputs} key={index}>
-            {/* // <> */}
             <input
               type={input.type}
               placeholder={input.placeholder}
@@ -157,8 +174,8 @@ function Contacts() {
               value={contact[input.name]}
               onChange={changeHandler}
             />
-            {error[input.name] && (
-              <span className={styles.error}>{error[input.name]}</span>
+            {formErrors[input.name] && (
+              <span className={styles.error}>{formErrors[input.name]}</span>
             )}
             {/* </> */}
           </div>
@@ -184,11 +201,10 @@ function Contacts() {
 
       <ContactsList
         contacts={contacts}
-        setContacts={setContacts}
         deleteHandler={deleteHandler}
         editHandler={editHandler}
         selected={selected}
-        selecteHandler={selecteHandler}
+        selectHandler={selectHandler}
         deleteSelectedHandler={deleteSelectedHandler}
       />
     </div>

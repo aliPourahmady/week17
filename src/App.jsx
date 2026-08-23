@@ -1,14 +1,14 @@
 import Contacts from "./components/Contacts";
 import Header from "./components/Header";
-import UserProvider from "./context/UserContext";
+import ContactProvider from "./context/ContactContext";
 
 function App() {
   return (
     <>
-      <UserProvider>
+      <ContactProvider>
         <Header />
         <Contacts />
-      </UserProvider>
+      </ContactProvider>
     </>
   );
 }

@@ -14,7 +14,7 @@ function ContactItem({
   deleteHandler,
   editHandler,
   selected,
-  selecteHandler,
+  selectHandler,
 }) {
   const { id, name, lastName, email, phone } = data;
   const [modalOpen, setModalOpen] = useState(false);
@@ -84,7 +84,7 @@ function ContactItem({
           <input
             type="checkbox"
             checked={selected.includes(id)}
-            onChange={() => selecteHandler(id)}
+            onChange={() => selectHandler(id)}
           />
           <span className={styles.checkbox}></span>
         </div>

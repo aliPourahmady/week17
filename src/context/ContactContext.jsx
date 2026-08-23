@@ -7,22 +7,54 @@ const initialState = {
   error: null,
 };
 
-const reducer = (state, action) => {};
-switch (action.type) {
-  case value:
-    break;
+const reducer = (state, action) => {
+  switch (action.type) {
+    case "FETCH_START":
+      return { ...state, loading: true, error: null };
 
-  default:
-    break;
-}
+    case "FETCH_SUCCESS":
+      return { ...state, loading: false, contacts: action.payload };
+    case "FETCH_ERROR":
+      return { ...state, loading: false, error: action.payload };
+    case "ADD_CONTACT":
+      return {
+        ...state,
+        contacts: [...state.contacts, action.payload],
+      };
+    case "UPDATE_CONTACT":
+      return {
+        ...state,
+        contacts: state.contacts.map((contact) =>
+          contact.id === action.payload.id ? action.payload : contact,
+        ),
+      };
+    case "DELETE_CONTACT":
+      return {
+        ...state,
+        contacts: state.contacts.filter(
+          (contact) => contact.id !== action.payload,
+        ),
+      };
+    case "DELETE_SELECTED":
+      return {
+        ...state,
+        contacts: state.contacts.filter(
+          (contact) => !action.payload.includes(contact.id),
+        ),
+      };
 
-const UserContext = createContext();
+    default:
+      throw new Error("INVALID ACTION!");
+  }
+};
 
-function UserProvider({ children }) {
-  const [state, dispatch] = useReducer(useReducer, initialState);
+const ContactContext = createContext();
+
+function ContactProvider({ children }) {
+  const [state, dispatch] = useReducer(reducer, initialState);
 
   const fetchContacts = async () => {
-    dispatch({ type: "FETCH" });
+    dispatch({ type: "FETCH_START" });
     try {
       const response = await api.get("/contacts");
       dispatch({ type: "FETCH_SUCCESS", payload: response });
@@ -80,13 +112,15 @@ function UserProvider({ children }) {
     deleteContact,
     deleteSelectedContacts,
   };
-  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
+  return (
+    <ContactContext.Provider value={value}>{children}</ContactContext.Provider>
+  );
 }
 
-const useUser = () => {
-  const { state, dispatch } = seContext(UserContext);
-  return { state, dispatch };
+const useContacts = () => {
+  const context = useContext(ContactContext);
+  return context;
 };
 
-export default UserProvider;
-export { useUser };
+export default ContactProvider;
+export { useContacts };

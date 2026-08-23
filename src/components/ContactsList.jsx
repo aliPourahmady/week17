@@ -1,48 +1,52 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import ContactItem from "./ContactItem";
 import Modal from "./Modal";
-
-import styles from "./ContactsList.module.css";
 import SearchBox from "./SearchBox";
+import styles from "./ContactsList.module.css";
 
 function ContactsList({
   contacts,
-  setContacts,
   deleteHandler,
   editHandler,
   selected,
-  selecteHandler,
+  selectHandler,
   deleteSelectedHandler,
 }) {
-  const [search, setSearch] = useState([]);
-  const [filterContacts, setFilterContacts] = useState(contacts);
+  const [searchInput, setSearchInput] = useState(""); 
+  const [searchTerm, setSearchTerm] = useState(""); 
+  const [filteredContacts, setFilteredContacts] = useState(contacts);
   const [selectedModal, setSelectedModal] = useState(false);
 
   useEffect(() => {
-    setContacts(filterContacts);
-  }, [search]);
+    const trimmed = searchTerm.trim();
+    if (!trimmed) {
+      setFilteredContacts(contacts);
+    } else {
+      const lower = trimmed.toLowerCase();
+      const filtered = contacts.filter(
+        (contact) =>
+          contact.name.toLowerCase().includes(lower) ||
+          contact.lastName.toLowerCase().includes(lower) ||
+          contact.email.toLowerCase().includes(lower) ||
+          contact.phone.includes(lower), 
+      );
+      setFilteredContacts(filtered);
+    }
+  }, [contacts, searchTerm]);
 
   const searchHandler = () => {
-    if (search) {
-      const lowerSearch = search.toLowerCase();
-      const filtered = filterContacts.filter(
-        (contact) =>
-          contact.name.toLowerCase().includes(lowerSearch) ||
-          contact.lastName.toLowerCase().includes(lowerSearch) ||
-          contact.email.toLowerCase().includes(lowerSearch) ||
-          contact.phone.includes(lowerSearch),
-      );
-      setContacts(filtered);
-    } else {
-      setContacts(filterContacts);
-    }
+    setSearchTerm(searchInput); 
   };
+
   return (
     <>
       {selectedModal && (
         <Modal
           setModalOpen={setSelectedModal}
-          onConfirm={deleteSelectedHandler}
+          onConfirm={() => {
+            deleteSelectedHandler();
+            setSelectedModal(false);
+          }}
         >
           <h1>Delete selected contacts?</h1>
           <p>You are about to delete {selected.length} contacts.</p>
@@ -53,9 +57,7 @@ function ContactsList({
         <div className={styles.header}>
           <div className={styles.selected}>
             <button
-              onClick={() => {
-                setSelectedModal(true);
-              }}
+              onClick={() => setSelectedModal(true)}
               disabled={selected.length === 0}
             >
               Delete selected user ({selected.length})
@@ -63,22 +65,22 @@ function ContactsList({
           </div>
           <div>
             <SearchBox
-              search={search}
-              setSearch={setSearch}
+              search={searchInput}
+              setSearch={setSearchInput}
               searchHandler={searchHandler}
             />
           </div>
         </div>
-        {contacts.length ? (
+        {filteredContacts.length ? (
           <ul className={styles.contact}>
-            {contacts.map((contact) => (
+            {filteredContacts.map((contact) => (
               <ContactItem
                 key={contact.id}
                 data={contact}
                 deleteHandler={deleteHandler}
                 editHandler={editHandler}
                 selected={selected}
-                selecteHandler={selecteHandler}
+                selectHandler={selectHandler}
               />
             ))}
           </ul>
